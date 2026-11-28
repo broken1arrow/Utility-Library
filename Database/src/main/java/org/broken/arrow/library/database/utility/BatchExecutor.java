@@ -36,6 +36,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Timer;
@@ -53,7 +54,7 @@ import java.util.stream.Collectors;
  */
 public class BatchExecutor<T> {
     private static final Logging LOG = new Logging(BatchExecutor.class);
-    private final Collator collator = Collator.getInstance();
+    private final Collator collator = Collator.getInstance(Locale.ROOT);
     protected final Database database;
     protected final List<T> dataToProcess;
     protected final Connection connection;
@@ -641,7 +642,7 @@ public class BatchExecutor<T> {
 
     @Nonnull
     private RowResult findExistingRows(@Nonnull final String tableName, @Nonnull final List<RowContext> toProcess) {
-        final RowResult rowResult = new RowResult();
+        final RowResult rowResult = new RowResult(this.collator);
         final Map<List<String>, List<RowContext>> rowContext = new HashMap<>();
 
         for (RowContext context : toProcess) {
@@ -697,10 +698,10 @@ public class BatchExecutor<T> {
 
     private static class RowResult {
         private final Map<List<String>, ExistingRowKeysView> mapRowKeysView = new HashMap<>();
-        private final Collator collator = Collator.getInstance();
+        private final Collator collator;
 
-        public RowResult() {
-            this.collator.setStrength(Collator.SECONDARY);
+        public RowResult(@Nonnull final Collator collator) {
+            this.collator = collator;
         }
 
         public void computeIfAbsent(@Nonnull final List<String> columnNames, @Nonnull final Function<List<String>, ExistingRowKeysView> callback) {
@@ -709,17 +710,17 @@ public class BatchExecutor<T> {
         }
 
         public boolean contains(@Nonnull final RowContext context) {
-            if (mapRowKeysView.isEmpty()) {
+            if (this.mapRowKeysView.isEmpty()) {
                 return false;
             }
             final List<String> columnNames = toSortedCopy(context.getColumnContext().keySet());
-            final ExistingRowKeysView view = mapRowKeysView.get(columnNames);
+            final ExistingRowKeysView view = this.mapRowKeysView.get(columnNames);
 
             return view != null && view.contains(context);
         }
 
         public boolean isEmpty() {
-            return mapRowKeysView.isEmpty();
+            return this.mapRowKeysView.isEmpty();
         }
 
         @Nonnull
