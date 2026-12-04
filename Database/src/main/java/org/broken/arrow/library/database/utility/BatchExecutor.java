@@ -669,7 +669,7 @@ public class BatchExecutor<T> {
     }
 
     @Nullable
-    private Function<WhereBuilder, ConditionChainer<WhereBuilder>> getWhereStrategy(WhereClauseFunction whereClauseCallback) {
+    private Function<WhereBuilder, ConditionChainer<WhereBuilder>> getWhereStrategy(@Nullable final WhereClauseFunction whereClauseCallback) {
         if (whereClauseCallback != null)
             return whereClauseCallback::apply;
         return null;
