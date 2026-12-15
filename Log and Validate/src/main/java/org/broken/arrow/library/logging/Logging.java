@@ -50,6 +50,16 @@ public final class Logging {
     }
 
     /**
+     * Logs an exception and a message at the WARNING level.
+     *
+     * @param exception the exception to log
+     * @param msg the supplier that provides the log message
+     */
+    public void log(final Throwable exception, final Supplier<String> msg) {
+        this.log(Level.WARNING, exception, msg);
+    }
+
+    /**
      * Logs a message at the specified level.
      *
      * @param level the logging level (if null, defaults to INFO)

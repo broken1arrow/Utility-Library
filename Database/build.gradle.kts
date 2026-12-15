@@ -1,6 +1,3 @@
-import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
-import org.broken.arrow.library.PublicationManager
-
 plugins {
     java
     alias(libs.plugins.shadow)

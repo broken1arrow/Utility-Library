@@ -21,6 +21,7 @@ class LoadDependency : Plugin<Project> {
             maven { url = URI("https://jitpack.io") }
             maven { url = URI("https://repo.codemc.io/repository/maven-public/") }
             maven { url = URI("https://hub.spigotmc.org/nexus/content/repositories/snapshots/") }
+            maven { url = URI("https://repo.papermc.io/repository/maven-public/") }
             maven { url = URI("https://oss.sonatype.org/content/groups/public/") }
             maven { url = URI("https://oss.sonatype.org/content/repositories/snapshots/") }
             maven { url = URI("https://repo.maven.apache.org/maven2/") }
