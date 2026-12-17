@@ -67,7 +67,7 @@ public class MySQL extends SQLDatabaseQuery {
      *
      * @param mysqlPreference The set preference information to connect to the database.
      * @param hikariClazz     If you shade the lib to your plugin, so for this api shall find it you need to set the path.
-     * @param createDatabase  If it shall check and create the database if it not created yet.
+     * @param createDatabase  If it shall check and create the database if it is not created yet.
      */
     public MySQL(@Nonnull ConnectionSettings mysqlPreference, boolean createDatabase, String hikariClazz) {
         super(mysqlPreference);
@@ -169,5 +169,10 @@ public class MySQL extends SQLDatabaseQuery {
     @Override
     public boolean hasConnectionFailed() {
         return hasCastException;
+    }
+
+    @Override
+    protected void resetConnectionFailed() {
+        hasCastException = false;
     }
 }

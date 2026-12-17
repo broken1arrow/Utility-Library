@@ -372,6 +372,10 @@ public class MongoDB extends Database {
         return false;
     }
 
+    @Override
+    protected void resetConnectionFailed() {
+    }
+
     /**
      * Logs a warning indicating that the connection to MongoDB could not be established.
      */

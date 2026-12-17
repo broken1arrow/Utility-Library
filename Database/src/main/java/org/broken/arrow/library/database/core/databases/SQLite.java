@@ -132,6 +132,11 @@ public class SQLite extends SQLDatabaseQuery {
     }
 
     @Override
+    protected void resetConnectionFailed() {
+        hasCastException = false;
+    }
+
+    @Override
     public boolean usingHikari() {
         return this.isHikariAvailable;
     }

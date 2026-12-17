@@ -124,6 +124,11 @@ public class H2DB extends SQLDatabaseQuery {
         return this.hasCastException;
     }
 
+    @Override
+    protected void resetConnectionFailed() {
+        hasCastException = false;
+    }
+
     /**
      * Helper class to resolve and store the database file path for the H2 database.
      */

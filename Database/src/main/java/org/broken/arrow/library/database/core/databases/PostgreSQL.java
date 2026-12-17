@@ -123,6 +123,11 @@ public class PostgreSQL extends SQLDatabaseQuery {
         return hasCastException;
     }
 
+    @Override
+    protected void resetConnectionFailed() {
+        hasCastException = false;
+    }
+
     /**
      * Sets up and returns a new connection to the PostgreSQL database.
      * <p>

@@ -125,6 +125,11 @@ public abstract class Database {
     public abstract boolean hasConnectionFailed();
 
     /**
+     * Reset the connection error to the database has failed.
+     */
+    protected abstract void resetConnectionFailed();
+
+    /**
      * @return {@code true} if a connection exception was detected; {@code false} otherwise.
      * @deprecated This method is outdated and only checks for connection exceptions.
      * Use {@link #hasConnectionFailed()} instead for clearer semantics.
@@ -825,6 +830,8 @@ public abstract class Database {
         Connection connection = this.connect();
         if (hasConnectionFailed()) {
             this.printFailConnect();
+            resetConnectionFailed();
+            connection = this.connect();
             if (connection == null) {
                 this.printFailToOpen();
                 return null;
