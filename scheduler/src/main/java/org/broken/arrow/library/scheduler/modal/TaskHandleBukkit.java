@@ -28,9 +28,9 @@ public class TaskHandleBukkit implements TaskHandle {
     }
 
     /**
-     * Checks whether the underlying Bukkit {@link BukkitTask} has been cancelled.
+     * Checks whether the underlying Bukkit {@link BukkitTask} has been canceled.
      *
-     * @return {@code true} if the task is cancelled, {@code false} otherwise
+     * @return {@code true} if the task is canceled, {@code false} otherwise
      */
     @Override
     public boolean isCancelled() {

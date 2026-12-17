@@ -65,8 +65,8 @@ public class AsynchronouslyBurstTask<T, V extends Runnable> extends Asynchronous
      * @param task the task to run when the batch flushes
      */
     public void submit(@Nonnull final T key, @Nonnull final V task) {
-        pending.put(key, task);
         final long now = TickClock.getTick();
+        pending.put(key, task);
         firstUpdateTick.compareAndSet(-1, now);
         lastUpdateTick.set(now);
     }

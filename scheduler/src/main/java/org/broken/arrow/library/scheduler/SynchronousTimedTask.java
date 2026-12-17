@@ -24,7 +24,7 @@ public abstract class SynchronousTimedTask extends TimedTask {
 
     @Override
     protected @NotNull TaskHandle scheduleTask(@NotNull Plugin plugin, long delay, long period) {
-        return TasksAdapter.runTaskTimerAsynchronously(plugin, delay, period, this);
+        return TasksAdapter.runTaskTimer(plugin, delay, period, this);
     }
 
 }
