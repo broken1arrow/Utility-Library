@@ -1,10 +1,10 @@
 package org.broken.arrow.library.scheduler;
 
 import org.broken.arrow.library.logging.Logging;
+import org.broken.arrow.library.scheduler.handle.QueuedTaskHandle;
 import org.bukkit.plugin.Plugin;
 
 import javax.annotation.Nonnull;
-import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -13,41 +13,49 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * and automatically stops after an idle period to avoid scheduler overhead.
  *
  * <p>
- * Tasks added via {@link #runTaskLater(Runnable)} are enqueued thread-safely and executed
+ * Tasks added via {@link #addTask(Runnable)} are enqueued thread-safely and executed
  * in FIFO order during {@link #run()}. If no underlying repeating task is active,
  * scheduling is started automatically and stops after {@value #IDLE_TICKS_BEFORE_STOP}
  * consecutive idle ticks with an empty queue.
  * </p>
  */
-public class SynchronousQueuedTask extends SynchronousTimedTask {
+public class SynchronousQueuedTask extends SynchronousTimedTask implements QueuedTaskHandle {
     private static final long IDLE_TICKS_BEFORE_STOP = 200L;
     private static final Logging LOG = new Logging(SynchronousQueuedTask.class);
-    private final Queue<Runnable> queue = new ConcurrentLinkedQueue<>();
     private final Object stateLock = new Object();
+    private final Queue<Runnable> queue = new ConcurrentLinkedQueue<>();
+    private final boolean autoSchedule;
     private long idleTicks = 0L;
     private boolean restartPending = false;
 
     /**
-     * Creates a new synchronous queued task for the given plugin.
+     * Creates a self-managed synchronous queued task that starts and stops its own timer.
      *
-     * @param plugin the owning plugin used to schedule the underlying synchronous task
+     * @param plugin the owning plugin
      */
     public SynchronousQueuedTask(@Nonnull final Plugin plugin) {
-        super(plugin);
+        this(plugin, true);
     }
 
     /**
-     * Enqueues a task to run on a subsequent synchronous tick and starts the
-     * underlying repeating task if it is not already running or pending restart.
+     * Creates a synchronous queued task with configurable self-scheduling.
      *
-     * @param runnable the task to queue for execution
+     * @param plugin       the owning plugin
+     * @param autoSchedule {@code true} to start/stop the underlying timer automatically,
+     *                     {@code false} when driven externally (for example by {@link org.broken.arrow.library.scheduler.utility.TaskHub})
      */
-    public void runTaskLater(@Nonnull final Runnable runnable) {
+    public SynchronousQueuedTask(@Nonnull final Plugin plugin, final boolean autoSchedule) {
+        super(plugin);
+        this.autoSchedule = autoSchedule;
+    }
+
+    @Override
+    public void addTask(@Nonnull final Runnable runnable) {
         synchronized (this.stateLock) {
             this.queue.add(runnable);
             this.idleTicks = 0L;
 
-            if (!isRunning() && !this.restartPending) {
+            if (!isRunning() && !this.restartPending && this.autoSchedule) {
                 this.restartPending = true;
                 this.start(1L, Math.max(1L, this.period));
             }
@@ -99,6 +107,11 @@ public class SynchronousQueuedTask extends SynchronousTimedTask {
             this.restartPending = false;
 
             if (!this.queue.isEmpty()) {
+                this.idleTicks = 0L;
+                return;
+            }
+
+            if (!this.autoSchedule) {
                 this.idleTicks = 0L;
                 return;
             }

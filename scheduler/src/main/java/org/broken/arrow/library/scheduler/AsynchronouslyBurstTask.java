@@ -1,7 +1,7 @@
 package org.broken.arrow.library.scheduler;
 
+import org.broken.arrow.library.scheduler.handle.BurstTaskHandle;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import javax.annotation.Nonnull;
 import java.util.HashMap;
@@ -35,7 +35,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @param <T> the key type used to coalesce duplicate pending tasks
  * @param <V> the {@link Runnable} task type executed on flush
  */
-public class AsynchronouslyBurstTask<T, V extends Runnable> extends AsynchronouslyTimedTask {
+public class AsynchronouslyBurstTask<T, V extends Runnable> extends AsynchronouslyTimedTask implements BurstTaskHandle<T, V> {
     private final Map<T, V> pending = new ConcurrentHashMap<>();
     private final AtomicLong lastUpdateTick = new AtomicLong(0);
     private final AtomicLong firstUpdateTick = new AtomicLong(-1);
@@ -49,21 +49,27 @@ public class AsynchronouslyBurstTask<T, V extends Runnable> extends Asynchronous
      * @param plugin the owning plugin used to schedule the asynchronous task and tick clock
      */
     public AsynchronouslyBurstTask(@Nonnull final Plugin plugin) {
-        super(plugin);
-        new TickClock(plugin).start(0L, 1L);
+        this(plugin, true);
     }
 
     /**
-     * Submits a task for coalesced, deferred execution under the given key.
+     * Creates a new asynchronous burst task for the given plugin with optional
+     * automatic 1-tick {@link TickClock} startup.
      *
-     * <p>
-     * If a pending task already exists for {@code key}, it is replaced by {@code task}.
-     * Updates {@link #lastUpdateTick} and initializes {@link #firstUpdateTick} if no batch window is active.
-     * </p>
      *
-     * @param key  the key identifying the coalesced task slot
-     * @param task the task to run when the batch flushes
+     * @param plugin    the owning plugin used to schedule the asynchronous task and tick clock
+     * @param startTick {@code true} to start a 1-tick {@link TickClock} automatically,
+     *                  {@code false} when driven externally (for example by
+     *                  {@link org.broken.arrow.library.scheduler.utility.TaskHub})
      */
+    public AsynchronouslyBurstTask(@Nonnull final Plugin plugin, final boolean startTick) {
+        super(plugin);
+        if (startTick) {
+            new TickClock(plugin).start(0L, 1L);
+        }
+    }
+
+    @Override
     public void submit(@Nonnull final T key, @Nonnull final V task) {
         final long now = TickClock.getTick();
         pending.put(key, task);
