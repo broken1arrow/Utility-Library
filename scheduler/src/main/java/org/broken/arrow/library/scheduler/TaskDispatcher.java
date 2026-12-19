@@ -1,12 +1,12 @@
-package org.broken.arrow.library.scheduler.utility;
+package org.broken.arrow.library.scheduler;
 
-import org.broken.arrow.library.scheduler.AsynchronouslyBurstTask;
-import org.broken.arrow.library.scheduler.AsynchronouslyTimedTask;
-import org.broken.arrow.library.scheduler.SynchronousQueuedTask;
-import org.broken.arrow.library.scheduler.SynchronousTimedTask;
-import org.broken.arrow.library.scheduler.TickClock;
-import org.broken.arrow.library.scheduler.handle.BurstTaskHandle;
-import org.broken.arrow.library.scheduler.handle.QueuedTaskHandle;
+import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
+import org.broken.arrow.library.scheduler.handle.SyncQueueHandle;
+import org.broken.arrow.library.scheduler.tasks.AsynchronouslyBurstTask;
+import org.broken.arrow.library.scheduler.tasks.AsynchronouslyTimedTask;
+import org.broken.arrow.library.scheduler.tasks.SynchronousQueuedTask;
+import org.broken.arrow.library.scheduler.tasks.SynchronousTimedTask;
+import org.broken.arrow.library.scheduler.tasks.TickClock;
 import org.bukkit.plugin.Plugin;
 
 import javax.annotation.Nonnull;
@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * canceled during {@link #shutdown()}.
  * </p>
  */
-public class TaskHub {
+public class TaskDispatcher {
     private final Plugin plugin;
     private final long syncPeriod;
     private final long asyncPeriod;
@@ -45,22 +45,22 @@ public class TaskHub {
     private final AsynchronouslyTimedTask asyncTask;
 
     /**
-     * Creates a {@link TaskHub} with a default 1-tick period for both sync and async runners.
+     * Creates a {@link TaskDispatcher} with a default 1-tick period for both sync and async runners.
      *
      * @param plugin the owning plugin
      */
-    public TaskHub(@Nonnull final Plugin plugin) {
+    public TaskDispatcher(@Nonnull final Plugin plugin) {
         this(plugin, 1L, 1L);
     }
 
     /**
-     * Creates a {@link TaskHub} with explicit tick periods for the sync and async runners.
+     * Creates a {@link TaskDispatcher} with explicit tick periods for the sync and async runners.
      *
      * @param plugin      the owning plugin
      * @param syncPeriod  period in ticks for the synchronous runner
      * @param asyncPeriod period in ticks for the asynchronous runner
      */
-    public TaskHub(@Nonnull final Plugin plugin, final long syncPeriod, final long asyncPeriod) {
+    public TaskDispatcher(@Nonnull final Plugin plugin, final long syncPeriod, final long asyncPeriod) {
         this.plugin = Objects.requireNonNull(plugin, "plugin cannot be null");
         final long effectiveSyncPeriod = Math.max(1L, syncPeriod);
         this.syncPeriod = 1L;
@@ -125,25 +125,25 @@ public class TaskHub {
     }
 
     /**
-     * Creates a {@link BurstTaskHandle} for the asynchronous runner using the default
+     * Creates a {@link BurstDispatcher} for the asynchronous runner using the default
      * quiet period ({@code 2} ticks) and maximum delay ({@code 10} ticks), passes it to
      * {@code onFlush}, and ensures the asynchronous runner is started.
      *
      * @param onFlush callback receiving the newly created burst task handle
      */
-    public void useAsyncBurst(@Nonnull final Consumer<BurstTaskHandle<Object, Runnable>> onFlush) {
+    public void useAsyncBurst(@Nonnull final Consumer<BurstDispatcher<Object, Runnable>> onFlush) {
         useAsyncBurst(2L, 10L, onFlush);
     }
 
     /**
-     * Creates and configures an {@link BurstTaskHandle} for the asynchronous runner,
+     * Creates and configures an {@link BurstDispatcher} for the asynchronous runner,
      * passes it to {@code onFlush} for caller registration/use, and ensures the runner is started.
      *
      * @param quietPeriod quiet ticks without new submissions before flushing
      * @param maxDelay    maximum ticks from first pending submission before forcing a flush
      * @param onFlush     callback receiving the newly configured burst task instance
      */
-    public void useAsyncBurst(final long quietPeriod, final long maxDelay, @Nonnull final Consumer<BurstTaskHandle<Object, Runnable>> onFlush) {
+    public void useAsyncBurst(final long quietPeriod, final long maxDelay, @Nonnull final Consumer<BurstDispatcher<Object, Runnable>> onFlush) {
         Objects.requireNonNull(onFlush, "onFlush cannot be null");
         final AsynchronouslyBurstTask<Object, Runnable> burstTask = new AsynchronouslyBurstTask<>(this.plugin, false);
         burstTask.setQuietPeriod(quietPeriod);
@@ -162,7 +162,7 @@ public class TaskHub {
      *
      * @param action the synchronous task to run, or {@code null} to clear it
      */
-    public void setSyncQueuedTask(@Nonnull final Consumer<QueuedTaskHandle> action) {
+    public void setSyncQueuedTask(@Nonnull final Consumer<SyncQueueHandle> action) {
         final SynchronousQueuedTask timedTask = new SynchronousQueuedTask(this.plugin, false);
         action.accept(timedTask);
         this.syncQueuedAction.set(timedTask);

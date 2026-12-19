@@ -1,6 +1,7 @@
-package org.broken.arrow.library.scheduler;
+package org.broken.arrow.library.scheduler.tasks;
 
-import org.broken.arrow.library.scheduler.handle.BurstTaskHandle;
+import org.broken.arrow.library.scheduler.TaskDispatcher;
+import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
 import org.bukkit.plugin.Plugin;
 
 import javax.annotation.Nonnull;
@@ -35,7 +36,7 @@ import java.util.concurrent.atomic.AtomicLong;
  * @param <T> the key type used to coalesce duplicate pending tasks
  * @param <V> the {@link Runnable} task type executed on flush
  */
-public class AsynchronouslyBurstTask<T, V extends Runnable> extends AsynchronouslyTimedTask implements BurstTaskHandle<T, V> {
+public class AsynchronouslyBurstTask<T, V extends Runnable> extends AsynchronouslyTimedTask implements BurstDispatcher<T, V> {
     private final Map<T, V> pending = new ConcurrentHashMap<>();
     private final AtomicLong lastUpdateTick = new AtomicLong(0);
     private final AtomicLong firstUpdateTick = new AtomicLong(-1);
@@ -60,7 +61,7 @@ public class AsynchronouslyBurstTask<T, V extends Runnable> extends Asynchronous
      * @param plugin    the owning plugin used to schedule the asynchronous task and tick clock
      * @param startTick {@code true} to start a 1-tick {@link TickClock} automatically,
      *                  {@code false} when driven externally (for example by
-     *                  {@link org.broken.arrow.library.scheduler.utility.TaskHub})
+     *                  {@link TaskDispatcher})
      */
     public AsynchronouslyBurstTask(@Nonnull final Plugin plugin, final boolean startTick) {
         super(plugin);

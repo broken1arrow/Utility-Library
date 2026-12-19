@@ -5,7 +5,7 @@ import javax.annotation.Nonnull;
 /**
  * Minimal handle for enqueuing tasks into a queued task runner.
  */
-public interface QueuedTaskHandle {
+public interface SyncQueueHandle {
 
     /**
      * Enqueues a task to run on a subsequent synchronous tick and starts the

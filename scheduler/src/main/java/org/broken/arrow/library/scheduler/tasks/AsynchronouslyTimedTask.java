@@ -1,4 +1,4 @@
-package org.broken.arrow.library.scheduler;
+package org.broken.arrow.library.scheduler.tasks;
 
 import org.broken.arrow.library.scheduler.modal.TaskHandle;
 import org.broken.arrow.library.scheduler.modal.TimedTask;

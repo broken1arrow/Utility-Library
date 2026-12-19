@@ -1,8 +1,6 @@
-package org.broken.arrow.library.scheduler;
+package org.broken.arrow.library.scheduler.tasks;
 
-import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import javax.annotation.Nonnull;
 import java.util.concurrent.atomic.AtomicLong;

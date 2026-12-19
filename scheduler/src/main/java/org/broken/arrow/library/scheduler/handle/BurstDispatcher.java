@@ -5,7 +5,7 @@ import javax.annotation.Nonnull;
 /**
  * Minimal handle for enqueuing tasks into a burst task runner.
  */
-public interface BurstTaskHandle<T, V extends Runnable> {
+public interface BurstDispatcher<T, V extends Runnable> {
 
     /**
      * Submits a task for coalesced, deferred execution under the given key.

@@ -1,7 +1,8 @@
-package org.broken.arrow.library.scheduler;
+package org.broken.arrow.library.scheduler.tasks;
 
 import org.broken.arrow.library.logging.Logging;
-import org.broken.arrow.library.scheduler.handle.QueuedTaskHandle;
+import org.broken.arrow.library.scheduler.TaskDispatcher;
+import org.broken.arrow.library.scheduler.handle.SyncQueueHandle;
 import org.bukkit.plugin.Plugin;
 
 import javax.annotation.Nonnull;
@@ -19,7 +20,7 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * consecutive idle ticks with an empty queue.
  * </p>
  */
-public class SynchronousQueuedTask extends SynchronousTimedTask implements QueuedTaskHandle {
+public class SynchronousQueuedTask extends SynchronousTimedTask implements SyncQueueHandle {
     private static final long IDLE_TICKS_BEFORE_STOP = 200L;
     private static final Logging LOG = new Logging(SynchronousQueuedTask.class);
     private final Object stateLock = new Object();
@@ -42,7 +43,7 @@ public class SynchronousQueuedTask extends SynchronousTimedTask implements Queue
      *
      * @param plugin       the owning plugin
      * @param autoSchedule {@code true} to start/stop the underlying timer automatically,
-     *                     {@code false} when driven externally (for example by {@link org.broken.arrow.library.scheduler.utility.TaskHub})
+     *                     {@code false} when driven externally (for example by {@link TaskDispatcher})
      */
     public SynchronousQueuedTask(@Nonnull final Plugin plugin, final boolean autoSchedule) {
         super(plugin);
