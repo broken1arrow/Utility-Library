@@ -7,12 +7,13 @@ import javax.annotation.Nonnull;
  */
 public interface BurstDispatcher<T, V extends Runnable> {
 
+
     /**
-     * Submits a task for coalesced, deferred execution under the given key.
+     * Submits a task for debounced, batch-coalesced execution under the given key.
      *
      * <p>
-     * If a pending task already exists for {@code key}, it is replaced by {@code task}.
-     * Updates {@code lastUpdateTick} and initializes {@code firstUpdateTick} if no batch window is active.
+     * If a pending task already exists for {@code key}, it is replaced by {@code task}
+     * before the batch flushes.
      * </p>
      *
      * @param key  the key identifying the coalesced task slot

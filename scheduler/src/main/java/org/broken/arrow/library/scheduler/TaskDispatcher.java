@@ -136,12 +136,12 @@ public class TaskDispatcher {
     }
 
     /**
-     * Creates and configures an {@link BurstDispatcher} for the asynchronous runner,
+     * Creates and configures a {@link BurstDispatcher} for the asynchronous runner,
      * passes it to {@code onFlush} for caller registration/use, and ensures the runner is started.
      *
      * @param quietPeriod quiet ticks without new submissions before flushing
      * @param maxDelay    maximum ticks from first pending submission before forcing a flush
-     * @param onFlush     callback receiving the newly configured burst task instance
+     * @param onFlush     callback receiving the newly configured burst task handle
      */
     public void useAsyncBurst(final long quietPeriod, final long maxDelay, @Nonnull final Consumer<BurstDispatcher<Object, Runnable>> onFlush) {
         Objects.requireNonNull(onFlush, "onFlush cannot be null");
@@ -157,10 +157,10 @@ public class TaskDispatcher {
     }
 
     /**
-     * Sets the single synchronous {@link SynchronousQueuedTask} directly and ensures the asynchronous
-     * runner is started. Does not clear any active burst dispatcher.
+     * Creates a {@link SynchronousQueuedTask} driven externally by the synchronous runner,
+     * passes its {@link SyncQueueHandle} to {@code action}, and ensures the runner is started.
      *
-     * @param action the synchronous task to run, or {@code null} to clear it
+     * @param action callback receiving the synchronous queue handle
      */
     public void setSyncQueuedTask(@Nonnull final Consumer<SyncQueueHandle> action) {
         final SynchronousQueuedTask timedTask = new SynchronousQueuedTask(this.plugin, false);

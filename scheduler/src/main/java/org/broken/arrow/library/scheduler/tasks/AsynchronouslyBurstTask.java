@@ -70,6 +70,17 @@ public class AsynchronouslyBurstTask<T, V extends Runnable> extends Asynchronous
         }
     }
 
+    /**
+     * Submits a task for coalesced, deferred execution under the given key.
+     *
+     * <p>
+     * If a pending task already exists for {@code key}, it is replaced by {@code task}.
+     * Updates {@link #lastUpdateTick} and initializes {@link #firstUpdateTick} if no batch window is active.
+     * </p>
+     *
+     * @param key  the key identifying the coalesced task slot
+     * @param task the task to run when the batch flushes
+     */
     @Override
     public void submit(@Nonnull final T key, @Nonnull final V task) {
         final long now = TickClock.getTick();

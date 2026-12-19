@@ -50,6 +50,12 @@ public class SynchronousQueuedTask extends SynchronousTimedTask implements SyncQ
         this.autoSchedule = autoSchedule;
     }
 
+    /**
+     * Enqueues a task to run on a subsequent synchronous tick and starts the
+     * underlying repeating task if it is not already running or pending restart.
+     *
+     * @param runnable the task to queue for execution
+     */
     @Override
     public void addTask(@Nonnull final Runnable runnable) {
         synchronized (this.stateLock) {

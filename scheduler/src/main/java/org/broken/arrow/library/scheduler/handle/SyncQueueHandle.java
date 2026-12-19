@@ -8,8 +8,7 @@ import javax.annotation.Nonnull;
 public interface SyncQueueHandle {
 
     /**
-     * Enqueues a task to run on a subsequent synchronous tick and starts the
-     * underlying repeating task if it is not already running or pending restart.
+     * Enqueues a task to run on a subsequent synchronous tick.
      *
      * @param runnable the task to queue for execution
      */
