@@ -10,6 +10,8 @@ import org.broken.arrow.library.chunk.tracking.tasks.TickClock;
 import org.broken.arrow.library.chunk.tracking.chunk.PlayerChunkTracker;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkDelta;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkState;
+import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
+import org.broken.arrow.library.scheduler.tasks.AsynchronouslyBurstTask;
 import org.broken.arrow.library.serialize.utility.converters.world.ChunkKey;
 import org.bukkit.*;
 import org.bukkit.event.EventHandler;
@@ -48,8 +50,8 @@ import java.util.function.Consumer;
  */
 public class ChunkRelevanceTracker {
     private final Map<ChunkKey, ChunkEntry> chunksTracked = new ConcurrentHashMap<>();
+    private final AsynchronouslyBurstTask<ChunkKey, Runnable> chunkDispatcher;
     private final PlayerChunkTracker playerChunkTracker;
-    private final ChunkChangeDispatcher chunkDispatcher;
     private AsyncChunkEventHandler chunkChange;
     private ChunkEventHandler chunkAccess;
 
@@ -63,11 +65,11 @@ public class ChunkRelevanceTracker {
      */
     public ChunkRelevanceTracker(@Nonnull final Plugin plugin) {
         this.playerChunkTracker = new PlayerChunkTracker(this::handlePlayerChunkChange);
-
         this.registerListener(plugin);
         new TickClock(plugin).start();
-        this.chunkDispatcher = new ChunkChangeDispatcher(plugin);
-        this.chunkDispatcher.start();
+        this.chunkDispatcher = this.registerBurstTask(plugin);
+        this.chunkDispatcher.start(0L, 1L);
+
     }
 
     /**
@@ -342,6 +344,26 @@ public class ChunkRelevanceTracker {
     }
 
     /**
+     * Registers the internal burst task responsible for handling
+     * chunk lifecycle events (load/unload) registering on asynchronous tried.
+     *
+     * <p>This method is invoked automatically when the tracker is created
+     * with burst task lifecycle management enabled. Subclasses may override
+     * this method to customize how and where burst task are registered,
+     * for example when delegating to a shared or centralized burst task scheduler.</p>
+     *
+     * <p>Overriding this method implies that the caller is responsible for
+     * ensuring that is set.</p>
+     *
+     * @param plugin the owning plugin instance used for task created.
+     * @return A AsynchronouslyBurstTask instance.
+     */
+    @Nonnull
+    protected AsynchronouslyBurstTask<ChunkKey, Runnable> registerBurstTask(@Nonnull final Plugin plugin) {
+       return new AsynchronouslyBurstTask<>(plugin);
+    }
+
+    /**
      * Processes a chunk state transition using a live {@link Chunk} reference.
      *
      * <p>This method updates the internal {@link ChunkEntry} state, resolves the
@@ -362,8 +384,9 @@ public class ChunkRelevanceTracker {
         final ChunkStatus status = getChunkStatus(chunkStatus, entry);
 
         if (this.chunkChange != null) {
-            ChunkSnapshot snapshot = chunk != null ? chunk.getChunkSnapshot(true, false, false) : null;
-            chunkDispatcher.submit(ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange));
+            final ChunkSnapshot snapshot = chunk != null ? chunk.getChunkSnapshot(true, false, false) : null;
+            final ChunkState chunkState = ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange);
+            this.chunkDispatcher.submit(chunkState.getKey(), chunkState::apply);
         }
         if (this.chunkAccess != null) {
             this.chunkAccess.handle(chunkKey, entry, status, chunk);
@@ -390,7 +413,8 @@ public class ChunkRelevanceTracker {
         final ChunkEntry entry = updateChunkEntry(chunkKey, chunkStatus, callback);
         final ChunkStatus status = getChunkStatus(chunkStatus, entry);
         if (this.chunkChange != null) {
-            chunkDispatcher.submit(ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange));
+            final ChunkState chunkState = ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange);
+            this.chunkDispatcher.submit(chunkState.getKey(), chunkState::apply);
         }
 
         if (this.chunkAccess != null) {
