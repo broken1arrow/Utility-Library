@@ -67,7 +67,6 @@ public class ChunkRelevanceTracker {
         this.registerListener(plugin);
         this.chunkDispatcher = this.registerBurstTask(plugin);
         this.chunkDispatcher.start(0L, 1L);
-
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.broken.arrow.library.scheduler.tasks;
 
+import org.broken.arrow.library.logging.Logging;
 import org.broken.arrow.library.scheduler.TaskDispatcher;
 import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
 import org.bukkit.plugin.Plugin;
@@ -38,6 +39,7 @@ import java.util.function.Consumer;
  * @param <V> the {@link Consumer} task type executed on flush and gives back the key.
  */
 public class AsynchronouslyBurstTask<T, V extends Consumer<T>> extends AsynchronouslyTimedTask implements BurstDispatcher<T, V> {
+    private final static Logging LOG = new Logging(AsynchronouslyBurstTask.class);
     private final Map<T, V> pending = new ConcurrentHashMap<>();
     private final AtomicLong lastUpdateTick = new AtomicLong(0);
     private final AtomicLong firstUpdateTick = new AtomicLong(-1);
@@ -57,7 +59,6 @@ public class AsynchronouslyBurstTask<T, V extends Consumer<T>> extends Asynchron
     /**
      * Creates a new asynchronous burst task for the given plugin with optional
      * automatic 1-tick {@link TickClock} startup.
-     *
      *
      * @param plugin    the owning plugin used to schedule the asynchronous task and tick clock
      * @param startTick {@code true} to start a 1-tick {@link TickClock} automatically,
@@ -133,7 +134,12 @@ public class AsynchronouslyBurstTask<T, V extends Consumer<T>> extends Asynchron
         firstUpdateTick.set(-1);
 
         for (Map.Entry<T, V> entry : current.entrySet()) {
-            entry.getValue().accept(entry.getKey());
+            final T entryKey = entry.getKey();
+            try {
+                entry.getValue().accept(entryKey);
+            } catch (final Throwable throwable) {
+                LOG.log(throwable, () -> "Failed to execute burst task for key: " + entryKey);
+            }
         }
     }
 
