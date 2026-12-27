@@ -39,7 +39,7 @@ public class TaskDispatcher {
     private final AtomicReference<Runnable> syncAction = new AtomicReference<>();
     private final AtomicReference<Runnable> asyncAction = new AtomicReference<>();
     private final AtomicReference<Runnable> syncQueuedAction = new AtomicReference<>();
-    private final AtomicReference<AsynchronouslyBurstTask<Object, Runnable>> burstTaskRef = new AtomicReference<>();
+    private final AtomicReference<AsynchronouslyBurstTask<Object, Consumer<Object>>> burstTaskRef = new AtomicReference<>();
 
     private final SynchronousTimedTask syncTask;
     private final AsynchronouslyTimedTask asyncTask;
@@ -131,8 +131,8 @@ public class TaskDispatcher {
      *
      * @param onFlush callback receiving the newly created burst task handle
      */
-    public void useAsyncBurst(@Nonnull final Consumer<BurstDispatcher<Object, Runnable>> onFlush) {
-        useAsyncBurst(2L, 10L, onFlush);
+    public void useAsyncBurst(@Nonnull final Consumer<BurstDispatcher<Object, Consumer<Object>>> onFlush) {
+        this.useAsyncBurst(2L, 10L, onFlush);
     }
 
     /**
@@ -143,9 +143,9 @@ public class TaskDispatcher {
      * @param maxDelay    maximum ticks from first pending submission before forcing a flush
      * @param onFlush     callback receiving the newly configured burst task handle
      */
-    public void useAsyncBurst(final long quietPeriod, final long maxDelay, @Nonnull final Consumer<BurstDispatcher<Object, Runnable>> onFlush) {
+    public void useAsyncBurst(final long quietPeriod, final long maxDelay, @Nonnull final Consumer<BurstDispatcher<Object, Consumer<Object>>> onFlush) {
         Objects.requireNonNull(onFlush, "onFlush cannot be null");
-        final AsynchronouslyBurstTask<Object, Runnable> burstTask = new AsynchronouslyBurstTask<>(this.plugin, false);
+        final AsynchronouslyBurstTask<Object, Consumer<Object>> burstTask = new AsynchronouslyBurstTask<>(this.plugin, false);
         burstTask.setQuietPeriod(quietPeriod);
         burstTask.setMaxDelay(maxDelay);
         onFlush.accept(burstTask);

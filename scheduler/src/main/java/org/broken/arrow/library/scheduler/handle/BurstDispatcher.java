@@ -1,11 +1,12 @@
 package org.broken.arrow.library.scheduler.handle;
 
 import javax.annotation.Nonnull;
+import java.util.function.Consumer;
 
 /**
  * Minimal handle for enqueuing tasks into a burst task runner.
  */
-public interface BurstDispatcher<T, V extends Runnable> {
+public interface BurstDispatcher<T, V extends Consumer<T>> {
 
 
     /**

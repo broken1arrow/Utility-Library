@@ -1,7 +1,7 @@
 package org.broken.arrow.library.chunk.tracking.chunk;
 
 import org.broken.arrow.library.chunk.tracking.event.status.Relevance;
-import org.broken.arrow.library.chunk.tracking.tasks.TickClock;
+import org.broken.arrow.library.scheduler.tasks.TickClock;
 
 
 import javax.annotation.Nonnull;

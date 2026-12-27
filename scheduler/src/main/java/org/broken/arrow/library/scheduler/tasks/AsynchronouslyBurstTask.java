@@ -9,14 +9,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 /**
- * Coalesces and dispatches {@link Runnable} tasks asynchronously using a debounced,
+ * Coalesces and dispatches {@link Consumer} tasks asynchronously using a debounced,
  * burst-aware batching strategy keyed by {@code T}.
  *
  * <p>
  * Submissions are stored per key {@code T}. If multiple tasks are submitted for the same key
- * before a flush occurs, only the latest {@link Runnable} for that key is retained.
+ * before a flush occurs, only the latest {@link Consumer} for that key is retained.
  * </p>
  *
  * <p>
@@ -29,14 +30,14 @@ import java.util.concurrent.atomic.AtomicLong;
  * </ul>
  *
  * <p>
- * When a flush condition is met, pending tasks are drained and each value's {@link Runnable#run()}
+ * When a flush condition is met, pending tasks are drained and each value's {@link Consumer#accept(T)}
  * method is executed on the asynchronous task thread.
  * </p>
  *
  * @param <T> the key type used to coalesce duplicate pending tasks
- * @param <V> the {@link Runnable} task type executed on flush
+ * @param <V> the {@link Consumer} task type executed on flush and gives back the key.
  */
-public class AsynchronouslyBurstTask<T, V extends Runnable> extends AsynchronouslyTimedTask implements BurstDispatcher<T, V> {
+public class AsynchronouslyBurstTask<T, V extends Consumer<T>> extends AsynchronouslyTimedTask implements BurstDispatcher<T, V> {
     private final Map<T, V> pending = new ConcurrentHashMap<>();
     private final AtomicLong lastUpdateTick = new AtomicLong(0);
     private final AtomicLong firstUpdateTick = new AtomicLong(-1);
@@ -131,8 +132,8 @@ public class AsynchronouslyBurstTask<T, V extends Runnable> extends Asynchronous
         pending.clear();
         firstUpdateTick.set(-1);
 
-        for (V state : current.values()) {
-            state.run();
+        for (Map.Entry<T, V> entry : current.entrySet()) {
+            entry.getValue().accept(entry.getKey());
         }
     }
 

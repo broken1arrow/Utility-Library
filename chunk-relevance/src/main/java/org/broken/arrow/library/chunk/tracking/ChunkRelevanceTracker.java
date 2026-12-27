@@ -6,12 +6,11 @@ import org.broken.arrow.library.chunk.tracking.event.status.Relevance;
 import org.broken.arrow.library.chunk.tracking.handlers.ChunkEventHandler;
 import org.broken.arrow.library.chunk.tracking.handlers.AsyncChunkEventHandler;
 import org.broken.arrow.library.chunk.tracking.tasks.ChunkChangeDispatcher;
-import org.broken.arrow.library.chunk.tracking.tasks.TickClock;
+
 import org.broken.arrow.library.chunk.tracking.chunk.PlayerChunkTracker;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkDelta;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkState;
-import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
-import org.broken.arrow.library.scheduler.tasks.AsynchronouslyBurstTask;
+
 import org.broken.arrow.library.serialize.utility.converters.world.ChunkKey;
 import org.bukkit.*;
 import org.bukkit.event.EventHandler;
@@ -50,7 +49,7 @@ import java.util.function.Consumer;
  */
 public class ChunkRelevanceTracker {
     private final Map<ChunkKey, ChunkEntry> chunksTracked = new ConcurrentHashMap<>();
-    private final AsynchronouslyBurstTask<ChunkKey, Runnable> chunkDispatcher;
+    private final ChunkChangeDispatcher chunkDispatcher;
     private final PlayerChunkTracker playerChunkTracker;
     private AsyncChunkEventHandler chunkChange;
     private ChunkEventHandler chunkAccess;
@@ -66,7 +65,6 @@ public class ChunkRelevanceTracker {
     public ChunkRelevanceTracker(@Nonnull final Plugin plugin) {
         this.playerChunkTracker = new PlayerChunkTracker(this::handlePlayerChunkChange);
         this.registerListener(plugin);
-        new TickClock(plugin).start();
         this.chunkDispatcher = this.registerBurstTask(plugin);
         this.chunkDispatcher.start(0L, 1L);
 
@@ -359,8 +357,8 @@ public class ChunkRelevanceTracker {
      * @return A AsynchronouslyBurstTask instance.
      */
     @Nonnull
-    protected AsynchronouslyBurstTask<ChunkKey, Runnable> registerBurstTask(@Nonnull final Plugin plugin) {
-       return new AsynchronouslyBurstTask<>(plugin);
+    protected ChunkChangeDispatcher registerBurstTask(@Nonnull final Plugin plugin) {
+        return new ChunkChangeDispatcher(plugin);
     }
 
     /**
@@ -386,7 +384,7 @@ public class ChunkRelevanceTracker {
         if (this.chunkChange != null) {
             final ChunkSnapshot snapshot = chunk != null ? chunk.getChunkSnapshot(true, false, false) : null;
             final ChunkState chunkState = ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange);
-            this.chunkDispatcher.submit(chunkState.getKey(), chunkState::apply);
+            this.chunkDispatcher.submit(chunkState.getKey(), (key) -> chunkState.apply());
         }
         if (this.chunkAccess != null) {
             this.chunkAccess.handle(chunkKey, entry, status, chunk);
@@ -414,7 +412,7 @@ public class ChunkRelevanceTracker {
         final ChunkStatus status = getChunkStatus(chunkStatus, entry);
         if (this.chunkChange != null) {
             final ChunkState chunkState = ChunkState.of(chunkKey, entry, snapshot, status, this.chunkChange);
-            this.chunkDispatcher.submit(chunkState.getKey(), chunkState::apply);
+            this.chunkDispatcher.submit(chunkState.getKey(), (key) -> chunkState.apply());
         }
 
         if (this.chunkAccess != null) {
@@ -484,15 +482,18 @@ public class ChunkRelevanceTracker {
 
         @EventHandler(ignoreCancelled = false, priority = EventPriority.HIGH)
         public void onMove(final PlayerMoveEvent e) {
+            final Location toLocation = e.getTo();
+            if (toLocation == null) return;
+
             int fromX = e.getFrom().getBlockX() >> 4;
             int fromZ = e.getFrom().getBlockZ() >> 4;
-            int toX = e.getTo().getBlockX() >> 4;
-            int toZ = e.getTo().getBlockZ() >> 4;
+            int toX = toLocation.getBlockX() >> 4;
+            int toZ = toLocation.getBlockZ() >> 4;
 
             if (fromX != toX || fromZ != toZ) {
                 playerChunkTracker.onPlayerChunkChange(
                         e.getPlayer(),
-                        ChunkKey.of(e.getTo())
+                        ChunkKey.of(toLocation)
                 );
             }
         }
@@ -504,11 +505,7 @@ public class ChunkRelevanceTracker {
 
         @EventHandler(ignoreCancelled = false, priority = EventPriority.HIGH)
         public void onTeleport(final PlayerTeleportEvent e) {
-            playerChunkTracker.onPlayerChunkChange(
-                    e.getPlayer(),
-                    ChunkKey.of(e.getTo())
-            );
-
+            playerChunkTracker.onPlayerChunkChange(e.getPlayer(), ChunkKey.of(e.getTo()));
         }
 
     }
