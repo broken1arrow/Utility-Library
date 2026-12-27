@@ -66,7 +66,6 @@ public class ChunkRelevanceTracker {
         this.playerChunkTracker = new PlayerChunkTracker(this::handlePlayerChunkChange);
         this.registerListener(plugin);
         this.chunkDispatcher = this.registerBurstTask(plugin);
-        this.chunkDispatcher.start(0L, 1L);
     }
 
     /**
@@ -341,23 +340,24 @@ public class ChunkRelevanceTracker {
     }
 
     /**
-     * Registers the internal burst task responsible for handling
-     * chunk lifecycle events (load/unload) registering on asynchronous tried.
+     * Registers the internal burst task responsible for handling chunk lifecycle
+     * events (load/unload) on the asynchronous runner.
      *
-     * <p>This method is invoked automatically when the tracker is created
-     * with burst task lifecycle management enabled. Subclasses may override
-     * this method to customize how and where burst task are registered,
-     * for example when delegating to a shared or centralized burst task scheduler.</p>
+     * <p>
+     * This method is invoked automatically during tracker construction. Subclasses may
+     * override it to customize registration, for example when delegating to a shared
+     * scheduler that extends {@link ChunkChangeDispatcher}. Overriding callers are
+     * responsible for starting or wiring the returned dispatcher appropriately.
+     * </p>
      *
-     * <p>Overriding this method implies that the caller is responsible for
-     * ensuring that is set.</p>
-     *
-     * @param plugin the owning plugin instance used for task created.
-     * @return A AsynchronouslyBurstTask instance.
+     * @param plugin the owning plugin instance used to create the dispatcher
+     * @return a configured {@link ChunkChangeDispatcher} instance
      */
     @Nonnull
     protected ChunkChangeDispatcher registerBurstTask(@Nonnull final Plugin plugin) {
-        return new ChunkChangeDispatcher(plugin);
+        final ChunkChangeDispatcher changeDispatcher = new ChunkChangeDispatcher(plugin);
+        changeDispatcher.start(0L, 1L);
+        return changeDispatcher;
     }
 
     /**

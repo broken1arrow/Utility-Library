@@ -31,7 +31,7 @@ import java.util.function.Consumer;
  * </ul>
  *
  * <p>
- * When a flush condition is met, pending tasks are drained and each value's {@link Consumer#accept(T)}
+ * When a flush condition is met, pending tasks are drained and each value's {@link Consumer#accept(Object)}
  * method is executed on the asynchronous task thread.
  * </p>
  *
