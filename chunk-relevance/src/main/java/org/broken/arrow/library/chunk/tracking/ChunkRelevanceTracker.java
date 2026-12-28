@@ -5,12 +5,13 @@ import org.broken.arrow.library.chunk.tracking.event.status.ChunkStatus;
 import org.broken.arrow.library.chunk.tracking.event.status.Relevance;
 import org.broken.arrow.library.chunk.tracking.handlers.ChunkEventHandler;
 import org.broken.arrow.library.chunk.tracking.handlers.AsyncChunkEventHandler;
-import org.broken.arrow.library.chunk.tracking.tasks.ChunkChangeDispatcher;
 
 import org.broken.arrow.library.chunk.tracking.chunk.PlayerChunkTracker;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkDelta;
 import org.broken.arrow.library.chunk.tracking.utility.ChunkState;
 
+import org.broken.arrow.library.scheduler.handle.BurstDispatcher;
+import org.broken.arrow.library.scheduler.tasks.AsynchronouslyBurstTask;
 import org.broken.arrow.library.serialize.utility.converters.world.ChunkKey;
 import org.bukkit.*;
 import org.bukkit.event.EventHandler;
@@ -49,7 +50,7 @@ import java.util.function.Consumer;
  */
 public class ChunkRelevanceTracker {
     private final Map<ChunkKey, ChunkEntry> chunksTracked = new ConcurrentHashMap<>();
-    private final ChunkChangeDispatcher chunkDispatcher;
+    private final BurstDispatcher<ChunkKey, Consumer<ChunkKey>> chunkDispatcher;
     private final PlayerChunkTracker playerChunkTracker;
     private AsyncChunkEventHandler chunkChange;
     private ChunkEventHandler chunkAccess;
@@ -346,18 +347,18 @@ public class ChunkRelevanceTracker {
      * <p>
      * This method is invoked automatically during tracker construction. Subclasses may
      * override it to customize registration, for example when delegating to a shared
-     * scheduler that extends {@link ChunkChangeDispatcher}. Overriding callers are
+     * scheduler that extends {@link BurstDispatcher}. Overriding callers are
      * responsible for starting or wiring the returned dispatcher appropriately.
      * </p>
      *
      * @param plugin the owning plugin instance used to create the dispatcher
-     * @return a configured {@link ChunkChangeDispatcher} instance
+     * @return a configured {@link BurstDispatcher} instance
      */
     @Nonnull
-    protected ChunkChangeDispatcher registerBurstTask(@Nonnull final Plugin plugin) {
-        final ChunkChangeDispatcher changeDispatcher = new ChunkChangeDispatcher(plugin);
-        changeDispatcher.start(0L, 1L);
-        return changeDispatcher;
+    protected BurstDispatcher<ChunkKey, Consumer<ChunkKey>> registerBurstTask(@Nonnull final Plugin plugin) {
+        final AsynchronouslyBurstTask<ChunkKey, Consumer<ChunkKey>> burstTask = new AsynchronouslyBurstTask<>(plugin);
+        burstTask.start(0L, 1L);
+        return burstTask;
     }
 
     /**
