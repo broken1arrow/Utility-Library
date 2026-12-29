@@ -39,7 +39,7 @@ public class TaskDispatcher {
     private final AtomicReference<Runnable> syncAction = new AtomicReference<>();
     private final AtomicReference<Runnable> asyncAction = new AtomicReference<>();
     private final AtomicReference<Runnable> syncQueuedAction = new AtomicReference<>();
-    private final AtomicReference<AsynchronouslyBurstTask<Object, Consumer<Object>>> burstTaskRef = new AtomicReference<>();
+    private final AtomicReference<Runnable> burstTaskRef = new AtomicReference<>();
 
     private final SynchronousTimedTask syncTask;
     private final AsynchronouslyTimedTask asyncTask;
@@ -62,8 +62,7 @@ public class TaskDispatcher {
      */
     public TaskDispatcher(@Nonnull final Plugin plugin, final long syncPeriod, final long asyncPeriod) {
         this.plugin = Objects.requireNonNull(plugin, "plugin cannot be null");
-        final long effectiveSyncPeriod = Math.max(1L, syncPeriod);
-        this.syncPeriod = 1L;
+        this.syncPeriod = Math.max(1L, syncPeriod);
         this.asyncPeriod = Math.max(1L, asyncPeriod);
         final TickClock tickClock = new TickClock(plugin);
 
@@ -71,7 +70,6 @@ public class TaskDispatcher {
             @Override
             public void run() {
                 tickClock.run();
-                if (TickClock.getTick() % effectiveSyncPeriod != 0) return;
 
                 final Runnable action = syncAction.get();
                 if (action != null) {

@@ -347,7 +347,7 @@ public class ChunkRelevanceTracker {
      * <p>
      * This method is invoked automatically during tracker construction. Subclasses may
      * override it to customize registration, for example when delegating to a shared
-     * scheduler that extends {@link BurstDispatcher}. Overriding callers are
+     * dispatcher that implements {@link BurstDispatcher}. Overriding callers are
      * responsible for starting or wiring the returned dispatcher appropriately.
      * </p>
      *
