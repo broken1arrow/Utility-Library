@@ -45,7 +45,7 @@ import java.util.logging.Level;
  */
 public class RowExistenceChecker<T extends RowContext> {
     private static final Logging LOG = new Logging(RowExistenceChecker.class);
-    private static final String TEMP_TABLE_NAME = "temp.table_";
+    private static final String TEMP_TABLE_NAME = "temp_table_";
     private static final String TEMP = "temp.";
 
     private final String table;
