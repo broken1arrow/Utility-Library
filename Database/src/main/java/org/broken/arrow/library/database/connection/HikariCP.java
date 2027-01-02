@@ -11,6 +11,7 @@ import org.broken.arrow.library.logging.Logging;
 import javax.annotation.Nonnull;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLTransientConnectionException;
 
 /**
  * This class manages the HikariCP connection pool if it is available.
@@ -109,8 +110,13 @@ public class HikariCP {
                 log.log(java.util.logging.Level.WARNING, () -> "Failed to initialize HikariDataSource: The connection pool is closed. Unable to proceed with the connection process. Try again later.");
                 return null;
             }
+            try {
+                return this.hikari.getConnection();
+            } catch (SQLTransientConnectionException e) {
+                this.hikari = new HikariDataSource(config);
+                return this.hikari.getConnection();
+            }
         }
-        return this.hikari.getConnection();
     }
 
     /**
